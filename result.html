@@ -74,6 +74,18 @@ td.m,th.m{text-align:center;}
 #rnav.open a:nth-child(5){transition-delay:.52s;}
 #rnav.open a:nth-child(6){transition-delay:.58s;}
 #rnav a:hover{background:rgba(255,255,255,.1);}
+
+.rlogo{display:block;width:86px;height:auto;margin:0 auto 8px;}
+.mschool{text-align:center;font-family:Georgia,serif;font-weight:700;color:var(--navy);font-size:16px;}
+.mtitle{text-align:center;color:var(--muted);font-size:12px;letter-spacing:2px;text-transform:uppercase;margin:2px 0 14px;}
+@media print{
+  @page{size:A4;margin:14mm;}
+  body{background:#fff;}
+  .rhead,#rnav,h1,.sub,#rform,.note,#rdl,#rback{display:none !important;}
+  .wrap{max-width:none;padding:0;}
+  .card{box-shadow:none;border:1px solid #b9b2a0;border-radius:0;}
+  .rlogo{width:96px;}
+}
 </style>
 </head>
 <body>
@@ -111,6 +123,9 @@ td.m,th.m{text-align:center;}
     <button class="btn" type="submit" style="margin-top:16px">View Result</button>
   </form>
   <div id="rout" class="card result" hidden>
+    <img class="rlogo" src="images/logo.png" alt="Shankardev Shishu Niketan emblem">
+    <div class="mschool">Shankardev Shishu Niketan, Bhuragaon</div>
+    <div class="mtitle">Marksheet &middot; Annual Examination 2026</div>
     <h2 id="rname"></h2>
     <div class="rmeta" id="rmeta"></div>
     <table>
@@ -309,99 +324,192 @@ menuBtn.onclick=function(){
 rnav.querySelectorAll("a").forEach(function(a){a.addEventListener("click",function(){rnav.classList.remove("open");menuBtn.classList.remove("open");document.body.style.overflow="";});});
 /* ---------- download result as image ---------- */
 
-function pdfMarksheet() {
+let logoJpegPromise = null;
+function loadLogoJpeg() {
+  if (!logoJpegPromise) {
+    logoJpegPromise = (async () => {
+      const res = await fetch("images/logo.png");
+      if (!res.ok) throw new Error("logo http " + res.status);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const i = new Image();
+          i.onload = () => resolve(i);
+          i.onerror = reject;
+          i.src = url;
+        });
+        const w = 384, h = Math.round(w * img.naturalHeight / img.naturalWidth);
+        const cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        const cx = cv.getContext("2d");
+        cx.fillStyle = "#ffffff"; cx.fillRect(0, 0, w, h);
+        cx.drawImage(img, 0, 0, w, h);
+        const jpg = await new Promise(r => cv.toBlob(r, "image/jpeg", 0.92));
+        if (!jpg) throw new Error("jpeg encode failed");
+        return {bytes: new Uint8Array(await jpg.arrayBuffer()), w: w, h: h};
+      } finally { URL.revokeObjectURL(url); }
+    })().catch(() => null);
+  }
+  return logoJpegPromise;
+}
+
+async function pdfMarksheet() {
   if (!curCls || !curSt) return;
-  const P = [];
-  const navy = [0.09,0.20,0.37], ink = [0.10,0.10,0.10], muted = [0.38,0.41,0.46],
-        green = [0.10,0.48,0.20], red = [0.66,0.18,0.18], sblue = [0.10,0.34,0.66],
-        rule = [0.78,0.76,0.70], hfill = [0.949,0.945,0.929];
-  const Y = v => 842 - v;
-  const esc = t => String(t).replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)").replace(/[^\x20-\x7e]/g,"?");
-  function T(x, y, str, font, size, c, rot) {
-    rot = rot || 0;
-    const cs = Math.cos(rot), sn = Math.sin(rot);
-    P.push(c[0].toFixed(3)+" "+c[1].toFixed(3)+" "+c[2].toFixed(3)+" rg");
-    P.push("BT /"+font+" "+size+" Tf "+cs.toFixed(4)+" "+sn.toFixed(4)+" "+(-sn).toFixed(4)+" "+cs.toFixed(4)+" "+x.toFixed(2)+" "+Y(y).toFixed(2)+" Tm ("+esc(str)+") Tj ET");
+  const btn = document.getElementById("rdl");
+  const btnText = btn.textContent;
+  btn.disabled = true; btn.textContent = "Generating PDF...";
+  try {
+    const logo = await loadLogoJpeg();
+    const P = [];
+    const navy = [0.086,0.204,0.373], ink = [0.11,0.11,0.11], muted = [0.36,0.39,0.44],
+          gold = [0.788,0.635,0.153], green = [0.10,0.48,0.20], red = [0.66,0.18,0.18],
+          rule = [0.80,0.77,0.69], cream = [0.980,0.969,0.941], rowAlt = [0.969,0.953,0.918],
+          sumFill = [0.925,0.941,0.973];
+    const PW = 595, PH = 842, CX = PW / 2;
+    const Y = v => PH - v;
+    const esc = t => String(t).replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)").replace(/[^\x20-\x7e]/g,"?");
+    const meas = document.createElement("canvas").getContext("2d");
+    function textW(str, font, size) {
+      meas.font = (font === "F2" ? "700 " : "400 ") + size + "px Helvetica, Arial, sans-serif";
+      return meas.measureText(String(str)).width;
+    }
+    function T(x, y, str, font, size, c) {
+      P.push(c[0].toFixed(3)+" "+c[1].toFixed(3)+" "+c[2].toFixed(3)+" rg");
+      P.push("BT /"+font+" "+size+" Tf 1 0 0 1 "+x.toFixed(2)+" "+Y(y).toFixed(2)+" Tm ("+esc(str)+") Tj ET");
+    }
+    const TC = (cx, y, str, font, size, c) => T(cx - textW(str, font, size) / 2, y, str, font, size, c);
+    const TR = (x, y, str, font, size, c) => T(x - textW(str, font, size), y, str, font, size, c);
+    function line(x1, y1, x2, y2, w, c) {
+      P.push(c[0].toFixed(3)+" "+c[1].toFixed(3)+" "+c[2].toFixed(3)+" RG "+w+" w "+x1.toFixed(2)+" "+Y(y1).toFixed(2)+" m "+x2.toFixed(2)+" "+Y(y2).toFixed(2)+" l S");
+    }
+    function fillRect(x, y, w, h, c) {
+      P.push(c[0].toFixed(3)+" "+c[1].toFixed(3)+" "+c[2].toFixed(3)+" rg "+x.toFixed(2)+" "+Y(y+h).toFixed(2)+" "+w.toFixed(2)+" "+h.toFixed(2)+" re f");
+    }
+    function strokeRect(x, y, w, h, lw, c) {
+      P.push(c[0].toFixed(3)+" "+c[1].toFixed(3)+" "+c[2].toFixed(3)+" RG "+lw+" w "+x.toFixed(2)+" "+Y(y+h).toFixed(2)+" "+w.toFixed(2)+" "+h.toFixed(2)+" re S");
+    }
+    // Page frame
+    strokeRect(28, 28, PW-56, PH-56, 1.6, navy);
+    strokeRect(34, 34, PW-68, PH-68, 0.8, gold);
+    // Letterhead with school logo
+    if (logo) {
+      const lw = 76, lh = lw * logo.h / logo.w;
+      P.push("q "+lw.toFixed(2)+" 0 0 "+lh.toFixed(2)+" "+(CX-lw/2).toFixed(2)+" "+Y(44+lh).toFixed(2)+" cm /Im1 Do Q");
+    }
+    TC(CX, 146, "Shankardev Shishu Niketan, Bhuragaon", "F2", 19, navy);
+    TC(CX, 164, "Bhuragaon, Morigaon, Assam  |  Estd. 2004", "F1", 10, muted);
+    line(50, 176, 545, 176, 2, gold);
+    line(50, 180, 545, 180, 0.8, navy);
+    TC(CX, 206, "MARKSHEET", "F2", 16, navy);
+    TC(CX, 226, "Annual Examination 2026", "F1", 11, ink);
+    // Student details box
+    fillRect(50, 242, 495, 58, cream);
+    strokeRect(50, 242, 495, 58, 0.9, rule);
+    function field(x, y, label, value) {
+      T(x, y, label, "F2", 11, navy);
+      T(x + textW(label + "  ", "F2", 11), y, value, "F1", 11, ink);
+    }
+    field(66, 266, "Name:", curSt.name);
+    field(368, 266, "Roll No.:", String(curSt.roll));
+    field(66, 290, "Class:", curCls.name);
+    if (curSt.dob) field(368, 290, "Date of Birth:", curSt.dob);
+    // Marks table
+    const n = curSt.entries.length;
+    const c0 = 50, c1 = 300, c2 = 388, c3 = 475, c4 = 545;
+    const ty0 = 318, hh = 26, rh = n > 7 ? 22 : 25;
+    fillRect(c0, ty0, c4-c0, hh, navy);
+    T(c0+14, ty0+17, "SUBJECT", "F2", 10, [1,1,1]);
+    TC((c1+c2)/2, ty0+17, "FULL MARKS", "F2", 10, [1,1,1]);
+    TC((c2+c3)/2, ty0+17, "MARKS OBTAINED", "F2", 9, [1,1,1]);
+    TC((c3+c4)/2, ty0+17, "STATUS", "F2", 10, [1,1,1]);
+    let total = 0, allPass = true;
+    curSt.entries.forEach((e, i) => {
+      const m = e.m, ok = m !== null && m >= 33, ry = ty0 + hh + i*rh;
+      total += (m || 0); if (!ok) allPass = false;
+      if (i % 2 === 1) fillRect(c0, ry, c4-c0, rh, rowAlt);
+      T(c0+14, ry+rh/2+4, e.s, "F1", 11, ink);
+      TC((c1+c2)/2, ry+rh/2+4, "100", "F1", 11, ink);
+      TC((c2+c3)/2, ry+rh/2+4, m === null ? "-" : String(m), "F2", 11, ink);
+      TC((c3+c4)/2, ry+rh/2+4, ok ? "Pass" : "Fail", "F2", 11, ok ? green : red);
+    });
+    const tableBottom = ty0 + hh + n*rh;
+    // Table grid
+    for (let i = 0; i <= n; i++) line(c0, ty0+hh+i*rh, c4, ty0+hh+i*rh, 0.8, rule);
+    [c0, c1, c2, c3, c4].forEach(x => line(x, ty0, x, tableBottom, 0.8, rule));
+    line(c0, ty0, c4, ty0, 1, navy);
+    // Summary rows
+    const max = n * 100, pct = total / max * 100;
+    const sy = tableBottom;
+    fillRect(c0, sy, c4-c0, 52, sumFill);
+    T(c0+14, sy+21, "Total", "F2", 11.5, navy);
+    TC((c2+c3)/2, sy+21, total + " / " + max, "F2", 11.5, ink);
+    T(c0+14, sy+44, "Percentage", "F2", 11.5, navy);
+    TC((c2+c3)/2, sy+44, pct.toFixed(2) + "%", "F2", 11.5, ink);
+    line(c0, sy+26, c4, sy+26, 0.8, rule);
+    strokeRect(c0, sy, c4-c0, 52, 0.9, rule);
+    line(c2, sy, c2, sy+52, 0.8, rule);
+    line(c3, sy, c3, sy+52, 0.8, rule);
+    // Division
+    const div = !allPass ? "Fail" : pct >= 60 ? "First Division" : pct >= 45 ? "Second Division" : "Third Division";
+    const dy = sy + 52 + 20;
+    strokeRect(CX-105, dy, 210, 36, 1.1, gold);
+    TC(CX, dy+23, div.toUpperCase(), "F2", 14, div === "Fail" ? red : green);
+    // Signatures
+    const sigY = 716;
+    line(70, sigY, 210, sigY, 0.9, ink);
+    line(385, sigY, 525, sigY, 0.9, ink);
+    TC(140, sigY+16, "Class Teacher", "F1", 10.5, ink);
+    TC(455, sigY+16, "Principal", "F1", 10.5, ink);
+    const dstr = new Date().toLocaleDateString("en-IN", {day:"numeric", month:"long", year:"numeric"});
+    T(70, sigY-22, "Date: " + dstr, "F1", 10, ink);
+    // Footer
+    line(50, 756, 545, 756, 0.8, rule);
+    TC(CX, 772, "Computer-generated marksheet  |  sauravhhh.com/SSNBhuragaon", "F1", 8.5, muted);
+    TC(CX, 786, "For corrections, contact the school office.", "F1", 8.5, muted);
+    // Assemble PDF (bytes, so the embedded JPEG stays intact)
+    const stream = P.join("\n");
+    const enc = new TextEncoder();
+    const objs = [
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >>" +
+        (logo ? " /XObject << /Im1 7 0 R >>" : "") + " >> /Contents 6 0 R >>",
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
+      "<< /Length " + (stream.length + 1) + " >>\nstream\n" + stream + "\nendstream"
+    ];
+    const parts = [], offs = [0];
+    let len = 0;
+    const push = b => { parts.push(b); len += b.length; };
+    push(enc.encode("%PDF-1.4\n"));
+    objs.forEach((o, i) => {
+      offs.push(len);
+      push(enc.encode((i+1) + " 0 obj\n" + o + "\nendobj\n"));
+    });
+    if (logo) {
+      offs.push(len);
+      push(enc.encode("7 0 obj\n<< /Type /XObject /Subtype /Image /Width " + logo.w +
+        " /Height " + logo.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " +
+        logo.bytes.length + " >>\nstream\n"));
+      push(logo.bytes);
+      push(enc.encode("\nendstream\nendobj\n"));
+    }
+    const count = logo ? 8 : 7;
+    const xref = len;
+    let tail = "xref\n0 " + count + "\n0000000000 65535 f \n";
+    for (let i = 1; i < count; i++) tail += String(offs[i]).padStart(10, "0") + " 00000 n \n";
+    tail += "trailer\n<< /Size " + count + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
+    push(enc.encode(tail));
+    const blob = new Blob(parts, {type: "application/pdf"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "Result_" + curCls.name.replace(/\s+/g,"") + "_Roll" + curSt.roll + "_" + curSt.name.replace(/\s+/g,"_") + ".pdf";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } finally {
+    btn.disabled = false; btn.textContent = btnText;
   }
-  const wEst = (str, size, bold) => String(str).length * size * (bold ? 0.60 : 0.55);
-  const TC = (cx, y, str, font, size, c) => T(cx - wEst(str, size, font === "F2") / 2, y, str, font, size, c);
-  function line(x1, y1, x2, y2, w, c) {
-    P.push(c[0].toFixed(3)+" "+c[1].toFixed(3)+" "+c[2].toFixed(3)+" RG "+w+" w "+x1.toFixed(2)+" "+Y(y1).toFixed(2)+" m "+x2.toFixed(2)+" "+Y(y2).toFixed(2)+" l S");
-  }
-  function fillRect(x, y, w, h, c) {
-    P.push(c[0].toFixed(3)+" "+c[1].toFixed(3)+" "+c[2].toFixed(3)+" rg "+x.toFixed(2)+" "+Y(y+h).toFixed(2)+" "+w.toFixed(2)+" "+h.toFixed(2)+" re f");
-  }
-  // Letterhead
-  TC(297.5, 54, "Shankardev Shishu Niketan, Bhuragaon", "F2", 20, navy);
-  TC(297.5, 80, "Bhuragaon, Morigaon, Assam - Estd. 2004", "F1", 10.5, muted);
-  line(50, 96, 545, 96, 1.4, navy);
-  TC(297.5, 122, "MARKSHEET", "F2", 17, navy);
-  TC(297.5, 144, "Annual Examination 2026", "F1", 11, ink);
-  // Student
-  let y = 176;
-  T(50, y, "Name:", "F2", 11.5, ink);
-  T(50 + wEst("Name: ", 11.5, true), y, curSt.name, "F1", 11.5, ink);
-  const rs = "Roll No: " + curSt.roll;
-  T(545 - wEst(rs, 11.5, false), y, rs, "F1", 11.5, ink);
-  y += 24;
-  T(50, y, "Class:", "F2", 11.5, ink);
-  T(50 + wEst("Class: ", 11.5, true), y, curCls.name, "F1", 11.5, ink);
-  // Marks table
-  y += 36;
-  const c0 = 50, c1 = 330, c2 = 440, c3 = 545, rh = 24, n = curSt.entries.length;
-  fillRect(c0, y, c3-c0, rh, hfill);
-  T(c0+10, y+8.5, "SUBJECT", "F2", 10.5, muted);
-  TC((c1+c2)/2, y+8.5, "MARKS", "F2", 10.5, muted);
-  TC((c2+c3)/2, y+8.5, "STATUS", "F2", 10.5, muted);
-  line(c0, y, c3, y, 1, rule); line(c0, y+rh+n*rh, c3, y+rh+n*rh, 1, rule);
-  line(c0, y, c0, y+rh+n*rh, 1, rule); line(c3, y, c3, y+rh+n*rh, 1, rule);
-  line(c1, y, c1, y+rh+n*rh, 0.8, rule); line(c2, y, c2, y+rh+n*rh, 0.8, rule);
-  for (let i = 1; i <= n; i++) line(c0, y+rh*i, c3, y+rh*i, 0.8, rule);
-  let total = 0, allPass = true;
-  curSt.entries.forEach((e, i) => {
-    const m = e.m, ok = m !== null && m >= 33, ry = y + rh + i*rh;
-    total += (m || 0); if (!ok) allPass = false;
-    T(c0+10, ry+8, e.s, "F1", 11, ink);
-    TC((c1+c2)/2, ry+8, (m === null ? "-" : m + " / 100"), "F1", 11, ink);
-    TC((c2+c3)/2, ry+8, ok ? "Pass" : "Fail", "F2", 11, ok ? green : red);
-  });
-  const max = n * 100, pct = total / max * 100;
-  let ty = y + rh*(n+1) + 30;
-  T(60, ty, "Total", "F2", 12, ink);
-  TC((c1+c2)/2, ty, total + " / " + max, "F2", 12, ink);
-  ty += 24;
-  T(60, ty, "Percentage", "F2", 12, ink);
-  TC((c1+c2)/2, ty, pct.toFixed(2) + "%", "F2", 12, ink);
-  ty += 36;
-  const div = !allPass ? "Fail" : pct >= 60 ? "First Division" : pct >= 45 ? "Second Division" : "Third Division";
-  TC(297.5, ty, div.toUpperCase(), "F2", 15, div === "Fail" ? red : green);
-  // Footer
-  const dstr = new Date().toLocaleDateString("en-IN", {day:"numeric", month:"long", year:"numeric"});
-  TC(297.5, ty+72, "Generated on " + dstr, "F1", 9, muted);
-  TC(297.5, ty+88, "For corrections, contact the school office.", "F1", 9, muted);
-  // Assemble PDF
-  const stream = P.join("\n");
-  const objs = [
-    "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
-    "<< /Length " + (stream.length + 1) + " >>\nstream\n" + stream + "\nendstream"
-  ];
-  let pdf = "%PDF-1.4\n";
-  const offs = [0];
-  for (let i = 0; i < 6; i++) { offs.push(pdf.length); pdf += (i+1) + " 0 obj\n" + objs[i] + "\nendobj\n"; }
-  const xref = pdf.length;
-  pdf += "xref\n0 7\n0000000000 65535 f \n";
-  for (let i = 1; i <= 6; i++) pdf += String(offs[i]).padStart(10, "0") + " 00000 n \n";
-  pdf += "trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
-  const blob = new Blob([new TextEncoder().encode(pdf)], {type: "application/pdf"});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "Result_" + curCls.name.replace(/\s+/g,"") + "_Roll" + curSt.roll + "_" + curSt.name.replace(/\s+/g,"_") + ".pdf";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 document.getElementById("rdl").addEventListener("click", pdfMarksheet);
 
