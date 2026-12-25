@@ -44,7 +44,7 @@ td.m,th.m{text-align:center;}
 .rdiv.pass{color:#1e7e34;}
 .grade{font-weight:700;color:var(--navy);}
 .gscale{text-align:center;color:var(--muted);font-size:11px;margin-top:6px;line-height:1.5;}
-.sigs{position:relative;display:flex;gap:28px;margin-top:34px;padding:0 2px;}
+.sigs{position:relative;display:flex;gap:28px;margin-top:22px;padding:0 2px;}
 .sig{flex:1;min-width:0;text-align:center;}
 .result{overflow:hidden;}
 .sig-name{font-family:"Allura","Segoe Script","Brush Script MT","Lucida Handwriting","Apple Chancery",cursive;font-size:27px;color:#173a75;transform:rotate(-4deg);min-height:34px;line-height:1.15;white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
@@ -55,7 +55,7 @@ td.m,th.m{text-align:center;}
 .vbadge{display:none;text-align:center;margin:2px 0 12px;}
 .vbadge.on{display:block;}
 .vbadge span{display:inline-block;background:#e7f6ec;color:#146c2e;border:1px solid #9fd8ae;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;}
-.qrrow{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px;}
+.qrrow{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:28px;}
 .qrrow canvas{width:104px;height:104px;image-rendering:pixelated;border:1px solid var(--line);border-radius:8px;background:#fff;padding:4px;}
 .qrtext{text-align:left;max-width:190px;}
 .qrtext b{display:block;color:var(--navy);font-size:14px;margin-bottom:3px;}
@@ -690,7 +690,7 @@ async function pdfMarksheet() {
       const qr = makeQr(verifyUrl(curCls.name, curSt));
       if (!qr) return;
       const n = qr.getModuleCount(), quiet = 4, total = n + quiet * 2;
-      const qs = 60, qx = CX - qs / 2, qy = dy + 62, cell = qs / total;
+      const qs = 60, qx = CX - qs / 2, qy = dy + 76, cell = qs / total;
       fillRect(qx - 3, qy - 3, qs + 6, qs + 6, [1,1,1]);
       strokeRect(qx - 3, qy - 3, qs + 6, qs + 6, 0.8, rule);
       for (let r = 0; r < n; r++) {
