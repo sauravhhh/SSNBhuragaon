@@ -166,7 +166,7 @@ td.m,th.m{text-align:center;}
     <div class="gscale">Grade scale: A+ 90%+ &middot; A 80%+ &middot; B+ 70%+ &middot; B 60%+ &middot; C 50%+ &middot; D 40%+ &middot; E 33%+ &middot; F below 33%</div>
     <div class="qrrow">
       <canvas id="qrCanvas" width="208" height="208" aria-label="QR code to verify this result"></canvas>
-      <div class="qrtext"><b>Scan to verify</b><span>Scanning opens this result page and shows this student result as verified.</span></div>
+      <div class="qrtext"><b>Scan to verify</b><span>Scanning opens the verification page and shows this student result as verified.</span></div>
     </div>
     <div class="sigs">
       <div class="sig">
@@ -211,10 +211,11 @@ function buildDropdown() {
   });
 }
 function useData(data) { classes = data.classes; buildDropdown(); openFromQrLink(); }
-/* QR verification: the QR on every marksheet encodes a link back to this
-   page with class, roll and a checksum of the student result. Scanning it
-   opens the page, re-checks the checksum against the result data and
-   shows the result with a Verified badge. */
+/* QR verification: the QR on every marksheet encodes a link to the
+   separate verify.html page with class, roll and a checksum of the
+   student result. Scanning it opens that clean page, which re-checks
+   the checksum against the result data and shows only the verified
+   result. Old QR links to this page are redirected there below. */
 function resultChecksum(clsName, s) {
   const str = "SSN2026|" + clsName + "|" + s.roll + "|" + s.name + "|" +
     s.entries.map(e => e.s + ":" + e.m).join(",");
@@ -223,7 +224,7 @@ function resultChecksum(clsName, s) {
   return ("0000000" + h.toString(16)).slice(-8);
 }
 function verifyUrl(clsName, s) {
-  return "https://sauravhhh.com/SSNBhuragaon/result.html?c=" + encodeURIComponent(clsName) +
+  return "https://sauravhhh.com/SSNBhuragaon/verify.html?c=" + encodeURIComponent(clsName) +
     "&r=" + s.roll + "&v=" + resultChecksum(clsName, s);
 }
 let qrLinkChecked = false;
@@ -232,19 +233,8 @@ function openFromQrLink() {
   if (qrLinkChecked) return;
   qrLinkChecked = true;
   const q = new URLSearchParams(location.search);
-  const c = q.get("c"), r = parseInt(q.get("r"), 10), v = q.get("v");
-  if (!c || !r || !v) return;
-  const cls = classes.find(x => x.name === c);
-  const s = cls && cls.students.find(x => x.roll === r);
-  if (s && v === resultChecksum(c, s)) {
-    curCls = cls; curSt = s;
-    document.getElementById("rform").hidden = true;
-    document.getElementById("rout").hidden = false;
-    renderResult(cls, s, true);
-  } else {
-    const e = document.getElementById("rerr");
-    e.textContent = "QR verification failed. This marksheet could not be verified \u2014 check the result manually below.";
-    e.hidden = false;
+  if (q.get("c") && q.get("r") && q.get("v")) {
+    location.replace("verify.html?" + q.toString());
   }
 }
 function makeQr(text) {
@@ -458,7 +448,7 @@ function renderResult(cls, s, verified) {
   dv.textContent = div; dv.className = "rdiv " + dc;
   document.getElementById("vbadge").className = "vbadge" + (verified ? " on" : "");
   drawQr(document.getElementById("qrCanvas"), verifyUrl(cls.name, s));
-  try { history.replaceState(null, "", verifyUrl(cls.name, s)); } catch (e) {}
+  try { history.replaceState(null, "", "result.html?c=" + encodeURIComponent(cls.name) + "&r=" + s.roll + "&v=" + resultChecksum(cls.name, s)); } catch (e) {}
   document.getElementById("sigTeacher").textContent = teacherSig(cls.name);
   document.getElementById("sigPrincipal").textContent = PRINCIPAL_SIG;
   fitSigs();
