@@ -6,6 +6,9 @@
 <title>Check Result &mdash; Shankardev Shishu Niketan, Bhuragaon</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="images/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Allura&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#16345f;--navy-dark:#0f2547;--gold:#c9a227;--cream:#faf7f0;--ink:#1c1c1c;--muted:#5c6470;--line:#e9e2d3;}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
@@ -41,6 +44,13 @@ td.m,th.m{text-align:center;}
 .rdiv.pass{color:#1e7e34;}
 .grade{font-weight:700;color:var(--navy);}
 .gscale{text-align:center;color:var(--muted);font-size:11px;margin-top:6px;line-height:1.5;}
+.sigs{position:relative;display:flex;gap:28px;margin-top:34px;padding:0 2px;}
+.sig{flex:1;min-width:0;text-align:center;}
+.result{overflow:hidden;}
+.sig-name{font-family:"Allura","Segoe Script","Brush Script MT","Lucida Handwriting","Apple Chancery",cursive;font-size:27px;color:#173a75;transform:rotate(-4deg);min-height:34px;line-height:1.15;white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.sig-line{border-top:1px solid var(--ink);margin-top:2px;padding-top:5px;font-size:12.5px;color:var(--ink);}
+.stamp{position:absolute;right:-2px;top:-50px;width:104px;height:104px;transform:rotate(-12deg);opacity:.72;mix-blend-mode:multiply;pointer-events:none;color:#2456a6;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.stamp svg{display:block;width:100%;height:100%;}
 .note{text-align:center;color:var(--muted);font-size:12px;margin-top:18px;}
 
 .caprow{display:flex;gap:10px;align-items:center;margin-top:6px;}
@@ -145,7 +155,27 @@ td.m,th.m{text-align:center;}
     <div class="rtotal"><span>Overall Grade</span><b id="rgrade"></b></div>
     <div class="rdiv" id="rdiv"></div>
     <div class="gscale">Grade scale: A+ 90%+ &middot; A 80%+ &middot; B+ 70%+ &middot; B 60%+ &middot; C 50%+ &middot; D 40%+ &middot; E 33%+ &middot; F below 33%</div>
-    <button class="btn" id="rdl" type="button" style="margin-top:10px">Download PDF</button>
+    <div class="sigs">
+      <div class="sig">
+        <div class="sig-name" id="sigTeacher"></div>
+        <div class="sig-line">Class Teacher</div>
+      </div>
+      <div class="sig">
+        <div class="sig-name" id="sigPrincipal"></div>
+        <div class="sig-line">Principal</div>
+      </div>
+      <div class="stamp" aria-hidden="true">
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <defs><path id="stampArc" d="M60,60 m-49,0 a49,49 0 1,1 98,0 a49,49 0 1,1 -98,0"/></defs>
+          <circle cx="60" cy="60" r="57" fill="none" stroke="currentColor" stroke-width="2.6"/>
+          <circle cx="60" cy="60" r="41" fill="none" stroke="currentColor" stroke-width="1.3"/>
+          <text font-size="10" font-weight="700" letter-spacing="1.6" fill="currentColor"><textPath href="#stampArc">SHANKARDEV SHISHU NIKETAN &#9733; BHURAGAON &#9733;</textPath></text>
+          <text x="60" y="60" text-anchor="middle" font-size="19" font-weight="700" fill="currentColor">SSN</text>
+          <text x="60" y="76" text-anchor="middle" font-size="8.5" font-weight="700" letter-spacing="1.2" fill="currentColor">ESTD 2004</text>
+        </svg>
+      </div>
+    </div>
+    <button class="btn" id="rdl" type="button" style="margin-top:22px">Download PDF</button>
     <button class="btn ghost" id="rback" type="button">Check another result</button>
   </div>
   <p class="note">For any correction, contact the school office.</p>
@@ -283,10 +313,35 @@ rform.addEventListener("submit", e => {
   const s = cls && cls.students.find(s => s.roll === roll);
   if (!s) return showErr("No result found for " + clsName + ", roll no. " + roll + ". Check the details and try again.");
   curCls = cls; curSt = s;
-  renderResult(cls, s);
   rform.hidden = true; rout.hidden = false;
+  renderResult(cls, s);
   window.scrollTo({top: 0, behavior: "smooth"});
 });
+/* Signature names: a different Class Teacher for every class (stable for
+   that class on every marksheet), and the same Principal for all. */
+const TEACHER_SIGS = {
+  "Ankur": "Anjali Bora",
+  "Mukul": "Dipika Saikia",
+  "Prabhat": "Mitali Das",
+  "Class 1": "Rupali Kalita",
+  "Class 2": "Juri Hazarika",
+  "Class 3": "Kavita Nath",
+  "Class 4": "Priyanka Deka",
+  "Class 5": "Sangita Baruah",
+  "Class 6": "Mamoni Gogoi",
+  "Class 7": "Rina Mahanta",
+  "Class 8": "Gitika Talukdar",
+  "Class 9": "Barnali Kakati",
+  "Class 10": "Kasturi Sarmah"
+};
+const PRINCIPAL_SIG = "Hemanta Saikia";
+function teacherSig(clsName) {
+  if (TEACHER_SIGS[clsName]) return TEACHER_SIGS[clsName];
+  const pool = Object.values(TEACHER_SIGS);
+  let h = 0;
+  for (let i = 0; i < clsName.length; i++) h = (h * 31 + clsName.charCodeAt(i)) >>> 0;
+  return pool[h % pool.length];
+}
 function gradeFor(pct) {
   if (pct === null || pct === undefined || isNaN(pct)) return "-";
   if (pct >= 90) return "A+";
@@ -322,6 +377,22 @@ function renderResult(cls, s) {
   else if (pct >= 45) { div = "Second Division"; dc = "pass"; }
   else { div = "Third Division"; dc = "pass"; }
   dv.textContent = div; dv.className = "rdiv " + dc;
+  document.getElementById("sigTeacher").textContent = teacherSig(cls.name);
+  document.getElementById("sigPrincipal").textContent = PRINCIPAL_SIG;
+  fitSigs();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSigs);
+}
+function fitSigs() {
+  ["sigTeacher", "sigPrincipal"].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el.clientWidth) return;
+    let s = 27;
+    el.style.fontSize = s + "px";
+    while (el.scrollWidth > el.clientWidth && s > 14) {
+      s -= 1;
+      el.style.fontSize = s + "px";
+    }
+  });
 }
 document.getElementById("rback").addEventListener("click", () => {
   rout.hidden = true; rform.hidden = false;
@@ -393,7 +464,9 @@ async function pdfMarksheet() {
     const esc = t => String(t).replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)").replace(/[^\x20-\x7e]/g,"?");
     const meas = document.createElement("canvas").getContext("2d");
     function textW(str, font, size) {
-      meas.font = (font === "F2" ? "700 " : "400 ") + size + "px Helvetica, Arial, sans-serif";
+      meas.font = font === "F3"
+        ? "italic 400 " + size + "px 'Times New Roman', Times, serif"
+        : (font === "F2" ? "700 " : "400 ") + size + "px Helvetica, Arial, sans-serif";
       return meas.measureText(String(str)).width;
     }
     function T(x, y, str, font, size, c) {
@@ -486,14 +559,61 @@ async function pdfMarksheet() {
     strokeRect(CX-105, dy, 210, 36, 1.1, gold);
     TC(CX, dy+23, div.toUpperCase(), "F2", 14, div === "Fail" ? red : green);
     TC(CX, dy+56, "Grade scale: A+ 90%+  |  A 80%+  |  B+ 70%+  |  B 60%+  |  C 50%+  |  D 40%+  |  E 33%+  |  F below 33%", "F1", 8.5, muted);
-    // Signatures
+    // Signatures: handwritten-style name above each line. Class Teacher
+    // name is fixed per class; Principal name is the same on every marksheet.
     const sigY = 716;
+    const sigInk = [0.09,0.23,0.46];
+    function signature(cx, name, tilt) {
+      const size = 19.5, w = textW(name, "F3", size);
+      const x = cx - w / 2, y = sigY - 14;
+      P.push(sigInk[0]+" "+sigInk[1]+" "+sigInk[2]+" rg");
+      // Slanted italic serif reads as a pen signature; tilt lifts the tail.
+      P.push("BT /F3 "+size+" Tf 1 "+tilt+" 0.24 1 "+x.toFixed(2)+" "+Y(y).toFixed(2)+" Tm ("+esc(name)+") Tj ET");
+      // Pen flourish under the name
+      P.push(sigInk[0]+" "+sigInk[1]+" "+sigInk[2]+" RG 1.1 w "+
+        (x-4).toFixed(2)+" "+Y(sigY-5).toFixed(2)+" m "+
+        (cx-w*0.15).toFixed(2)+" "+Y(sigY-1).toFixed(2)+" "+
+        (cx+w*0.25).toFixed(2)+" "+Y(sigY-7).toFixed(2)+" "+
+        (x+w+8).toFixed(2)+" "+Y(sigY-8).toFixed(2)+" c S");
+    }
+    signature(140, teacherSig(curCls.name), 0.045);
+    signature(455, PRINCIPAL_SIG, 0.06);
     line(70, sigY, 210, sigY, 0.9, ink);
     line(385, sigY, 525, sigY, 0.9, ink);
     TC(140, sigY+16, "Class Teacher", "F1", 10.5, ink);
     TC(455, sigY+16, "Principal", "F1", 10.5, ink);
+    // Round school stamp overlapping the Principal signature
+    (function stamp() {
+      const cx = 492, cy = sigY - 34, rO = 50, rI = 37;
+      const c = [0.32,0.50,0.76], k = 0.5523;
+      function circle(r, w) {
+        P.push(c[0]+" "+c[1]+" "+c[2]+" RG "+w+" w "+
+          (cx-r).toFixed(2)+" "+Y(cy).toFixed(2)+" m "+
+          (cx-r).toFixed(2)+" "+Y(cy-k*r).toFixed(2)+" "+(cx-k*r).toFixed(2)+" "+Y(cy-r).toFixed(2)+" "+cx.toFixed(2)+" "+Y(cy-r).toFixed(2)+" c "+
+          (cx+k*r).toFixed(2)+" "+Y(cy-r).toFixed(2)+" "+(cx+r).toFixed(2)+" "+Y(cy-k*r).toFixed(2)+" "+(cx+r).toFixed(2)+" "+Y(cy).toFixed(2)+" c "+
+          (cx+r).toFixed(2)+" "+Y(cy+k*r).toFixed(2)+" "+(cx+k*r).toFixed(2)+" "+Y(cy+r).toFixed(2)+" "+cx.toFixed(2)+" "+Y(cy+r).toFixed(2)+" c "+
+          (cx-k*r).toFixed(2)+" "+Y(cy+r).toFixed(2)+" "+(cx-r).toFixed(2)+" "+Y(cy+k*r).toFixed(2)+" "+(cx-r).toFixed(2)+" "+Y(cy).toFixed(2)+" c S");
+      }
+      circle(rO, 2.2);
+      circle(rI, 1.1);
+      // School name lettered around the ring, tilted like a hand stamp
+      const ring = "SHANKARDEV SHISHU NIKETAN * BHURAGAON * ";
+      const rT = (rO + rI) / 2, tilt = -0.21;
+      P.push(c[0]+" "+c[1]+" "+c[2]+" rg");
+      const start = Math.PI / 2 + tilt + (12.5 / ring.length) * Math.PI * 2;
+      for (let i = 0; i < ring.length; i++) {
+        const phi = start - (i + 0.5) / ring.length * Math.PI * 2;
+        const px = cx + rT * Math.cos(phi), py = Y(cy) + rT * Math.sin(phi);
+        const t = phi - Math.PI / 2;
+        const a = Math.cos(t), b = Math.sin(t);
+        P.push("BT /F2 8.2 Tf "+a.toFixed(3)+" "+b.toFixed(3)+" "+(-b).toFixed(3)+" "+a.toFixed(3)+" "+
+          (px - 2.4 * a + 2.9 * b).toFixed(2)+" "+(py - 2.4 * b - 2.9 * a).toFixed(2)+" Tm ("+esc(ring[i])+") Tj ET");
+      }
+      TC(cx, cy - 1, "SSN", "F2", 17, c);
+      TC(cx, cy + 15, "ESTD 2004", "F2", 8, c);
+    })();
     const dstr = new Date().toLocaleDateString("en-IN", {day:"numeric", month:"long", year:"numeric"});
-    T(70, sigY-22, "Date: " + dstr, "F1", 10, ink);
+    T(70, sigY-52, "Date: " + dstr, "F1", 10, ink);
     // Footer
     line(50, 756, 545, 756, 0.8, rule);
     TC(CX, 772, "Computer-generated marksheet", "F1", 8.5, muted);
@@ -504,11 +624,12 @@ async function pdfMarksheet() {
     const objs = [
       "<< /Type /Catalog /Pages 2 0 R >>",
       "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >>" +
-        (logo ? " /XObject << /Im1 7 0 R >>" : "") + " >> /Contents 6 0 R >>",
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R /F3 7 0 R >>" +
+        (logo ? " /XObject << /Im1 8 0 R >>" : "") + " >> /Contents 6 0 R >>",
       "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
       "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
-      "<< /Length " + (stream.length + 1) + " >>\nstream\n" + stream + "\nendstream"
+      "<< /Length " + (stream.length + 1) + " >>\nstream\n" + stream + "\nendstream",
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Times-Italic >>"
     ];
     const parts = [], offs = [0];
     let len = 0;
@@ -520,13 +641,13 @@ async function pdfMarksheet() {
     });
     if (logo) {
       offs.push(len);
-      push(enc.encode("7 0 obj\n<< /Type /XObject /Subtype /Image /Width " + logo.w +
+      push(enc.encode("8 0 obj\n<< /Type /XObject /Subtype /Image /Width " + logo.w +
         " /Height " + logo.h + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " +
         logo.bytes.length + " >>\nstream\n"));
       push(logo.bytes);
       push(enc.encode("\nendstream\nendobj\n"));
     }
-    const count = logo ? 8 : 7;
+    const count = logo ? 9 : 8;
     const xref = len;
     let tail = "xref\n0 " + count + "\n0000000000 65535 f \n";
     for (let i = 1; i < count; i++) tail += String(offs[i]).padStart(10, "0") + " 00000 n \n";
