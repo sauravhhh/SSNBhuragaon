@@ -39,6 +39,8 @@ td.m,th.m{text-align:center;}
 .rdiv{text-align:center;margin-top:10px;font-family:Georgia,serif;font-size:19px;color:var(--navy);}
 .rdiv.fail{color:#a32b2b;}
 .rdiv.pass{color:#1e7e34;}
+.grade{font-weight:700;color:var(--navy);}
+.gscale{text-align:center;color:var(--muted);font-size:11px;margin-top:6px;line-height:1.5;}
 .note{text-align:center;color:var(--muted);font-size:12px;margin-top:18px;}
 
 .caprow{display:flex;gap:10px;align-items:center;margin-top:6px;}
@@ -75,17 +77,18 @@ td.m,th.m{text-align:center;}
 #rnav.open a:nth-child(6){transition-delay:.58s;}
 #rnav a:hover{background:rgba(255,255,255,.1);}
 
-.mhead{display:flex;align-items:center;gap:14px;margin-bottom:14px;}
-.rlogo{display:block;width:72px;height:auto;margin:0;flex:0 0 auto;}
-.mschool{text-align:left;font-family:Georgia,serif;font-weight:700;color:var(--navy);font-size:16px;line-height:1.25;}
-.mtitle{text-align:left;color:var(--muted);font-size:11px;letter-spacing:1.6px;text-transform:uppercase;margin:4px 0 0;line-height:1.4;}
+.mhead{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.rlogo{display:block;width:58px;height:66px;object-fit:contain;margin:0;flex:0 0 auto;}
+.mtext{display:flex;flex-direction:column;justify-content:center;min-height:66px;}
+.mschool{text-align:left;font-family:Georgia,serif;font-weight:700;color:var(--navy);font-size:16px;line-height:1.2;}
+.mtitle{text-align:left;color:var(--muted);font-size:10.5px;letter-spacing:1.3px;text-transform:uppercase;margin:3px 0 0;line-height:1.35;}
 @media print{
   @page{size:A4;margin:14mm;}
   body{background:#fff;}
   .rhead,#rnav,h1,.sub,#rform,.note,#rdl,#rback{display:none !important;}
   .wrap{max-width:none;padding:0;}
   .card{box-shadow:none;border:1px solid #b9b2a0;border-radius:0;}
-  .rlogo{width:84px;}
+  .rlogo{width:58px;height:66px;}
 }
 </style>
 </head>
@@ -126,7 +129,7 @@ td.m,th.m{text-align:center;}
   <div id="rout" class="card result" hidden>
     <div class="mhead">
       <img class="rlogo" src="images/logo.png" alt="Shankardev Shishu Niketan emblem">
-      <div>
+      <div class="mtext">
         <div class="mschool">Shankardev Shishu Niketan, Bhuragaon</div>
         <div class="mtitle">Marksheet &middot; Annual Examination 2026</div>
       </div>
@@ -134,12 +137,14 @@ td.m,th.m{text-align:center;}
     <h2 id="rname"></h2>
     <div class="rmeta" id="rmeta"></div>
     <table>
-      <thead><tr><th>Subject</th><th class="m">Marks</th><th class="m">Status</th></tr></thead>
+      <thead><tr><th>Subject</th><th class="m">Marks</th><th class="m">Grade</th><th class="m">Status</th></tr></thead>
       <tbody id="rtbody"></tbody>
     </table>
     <div class="rtotal"><span>Total (out of <span id="rmax"></span>)</span><b id="rtot"></b></div>
     <div class="rtotal"><span>Percentage</span><b id="rpct"></b></div>
+    <div class="rtotal"><span>Overall Grade</span><b id="rgrade"></b></div>
     <div class="rdiv" id="rdiv"></div>
+    <div class="gscale">Grade scale: A+ 90%+ &middot; A 80%+ &middot; B+ 70%+ &middot; B 60%+ &middot; C 50%+ &middot; D 40%+ &middot; E 33%+ &middot; F below 33%</div>
     <button class="btn" id="rdl" type="button" style="margin-top:10px">Download PDF</button>
     <button class="btn ghost" id="rback" type="button">Check another result</button>
   </div>
@@ -282,6 +287,17 @@ rform.addEventListener("submit", e => {
   rform.hidden = true; rout.hidden = false;
   window.scrollTo({top: 0, behavior: "smooth"});
 });
+function gradeFor(pct) {
+  if (pct === null || pct === undefined || isNaN(pct)) return "-";
+  if (pct >= 90) return "A+";
+  if (pct >= 80) return "A";
+  if (pct >= 70) return "B+";
+  if (pct >= 60) return "B";
+  if (pct >= 50) return "C";
+  if (pct >= 40) return "D";
+  if (pct >= 33) return "E";
+  return "F";
+}
 function renderResult(cls, s) {
   document.getElementById("rname").textContent = s.name;
   document.getElementById("rmeta").textContent = cls.name + "  ·  Roll No. " + s.roll;
@@ -291,13 +307,14 @@ function renderResult(cls, s) {
     const m = e.m, ok = m !== null && m >= 33;
     total += (m || 0); if (!ok) failed = true;
     const tr = document.createElement("tr");
-    tr.innerHTML = "<td>" + e.s + "</td><td class='m'>" + (m === null ? "-" : m + " / 100") + "</td><td class='m " + (ok ? "pass" : "fail") + "'>" + (ok ? "Pass" : "Fail") + "</td>";
+    tr.innerHTML = "<td>" + e.s + "</td><td class='m'>" + (m === null ? "-" : m + " / 100") + "</td><td class='m grade" + (m !== null && m < 33 ? " fail" : "") + "'>" + gradeFor(m) + "</td><td class='m " + (ok ? "pass" : "fail") + "'>" + (ok ? "Pass" : "Fail") + "</td>";
     tb.appendChild(tr);
   });
   const max = s.entries.length * 100, pct = total / max * 100;
   document.getElementById("rmax").textContent = max;
   document.getElementById("rtot").textContent = total;
   document.getElementById("rpct").textContent = pct.toFixed(2) + "%";
+  document.getElementById("rgrade").textContent = gradeFor(pct);
   const dv = document.getElementById("rdiv");
   let div, dc;
   if (failed || pct < 33) { div = "Fail"; dc = "fail"; }
@@ -397,13 +414,15 @@ async function pdfMarksheet() {
     // Page frame
     strokeRect(28, 28, PW-56, PH-56, 1.6, navy);
     strokeRect(34, 34, PW-68, PH-68, 0.8, gold);
-    // Letterhead with school logo on the left
+    // Letterhead: logo height matched to the text block, both centred on one axis
+    let textCx = CX;
     if (logo) {
-      const lw = 96, lh = lw * logo.h / logo.w;
-      P.push("q "+lw.toFixed(2)+" 0 0 "+lh.toFixed(2)+" 50 "+Y(44+lh).toFixed(2)+" cm /Im1 Do Q");
+      const lh = 72, lw = lh * logo.w / logo.h;
+      P.push("q "+lw.toFixed(2)+" 0 0 "+lh.toFixed(2)+" 56 "+Y(62+lh).toFixed(2)+" cm /Im1 Do Q");
+      textCx = (56 + lw + 16 + 545) / 2;
     }
-    TC(356, 96, "Shankardev Shishu Niketan, Bhuragaon", "F2", 18, navy);
-    TC(356, 116, "Bhuragaon, Morigaon, Assam  |  Estd. 2004", "F1", 10, muted);
+    TC(textCx, 97, "Shankardev Shishu Niketan, Bhuragaon", "F2", 18, navy);
+    TC(textCx, 117, "Bhuragaon, Morigaon, Assam  |  Estd. 2004", "F1", 10, muted);
     line(50, 176, 545, 176, 2, gold);
     line(50, 180, 545, 180, 0.8, navy);
     TC(CX, 206, "MARKSHEET", "F2", 16, navy);
@@ -421,13 +440,14 @@ async function pdfMarksheet() {
     if (curSt.dob) field(368, 290, "Date of Birth:", curSt.dob);
     // Marks table
     const n = curSt.entries.length;
-    const c0 = 50, c1 = 300, c2 = 388, c3 = 475, c4 = 545;
+    const c0 = 50, c1 = 268, c2 = 348, c3 = 433, c4 = 488, c5 = 545;
     const ty0 = 318, hh = 26, rh = n > 7 ? 22 : 25;
-    fillRect(c0, ty0, c4-c0, hh, navy);
+    fillRect(c0, ty0, c5-c0, hh, navy);
     T(c0+14, ty0+17, "SUBJECT", "F2", 10, [1,1,1]);
     TC((c1+c2)/2, ty0+17, "FULL MARKS", "F2", 10, [1,1,1]);
     TC((c2+c3)/2, ty0+17, "MARKS OBTAINED", "F2", 9, [1,1,1]);
-    TC((c3+c4)/2, ty0+17, "STATUS", "F2", 10, [1,1,1]);
+    TC((c3+c4)/2, ty0+17, "GRADE", "F2", 10, [1,1,1]);
+    TC((c4+c5)/2, ty0+17, "STATUS", "F2", 10, [1,1,1]);
     let total = 0, allPass = true;
     curSt.entries.forEach((e, i) => {
       const m = e.m, ok = m !== null && m >= 33, ry = ty0 + hh + i*rh;
@@ -436,30 +456,36 @@ async function pdfMarksheet() {
       T(c0+14, ry+rh/2+4, e.s, "F1", 11, ink);
       TC((c1+c2)/2, ry+rh/2+4, "100", "F1", 11, ink);
       TC((c2+c3)/2, ry+rh/2+4, m === null ? "-" : String(m), "F2", 11, ink);
-      TC((c3+c4)/2, ry+rh/2+4, ok ? "Pass" : "Fail", "F2", 11, ok ? green : red);
+      TC((c3+c4)/2, ry+rh/2+4, gradeFor(m), "F2", 11, m !== null && m < 33 ? red : navy);
+      TC((c4+c5)/2, ry+rh/2+4, ok ? "Pass" : "Fail", "F2", 11, ok ? green : red);
     });
     const tableBottom = ty0 + hh + n*rh;
     // Table grid
     for (let i = 0; i <= n; i++) line(c0, ty0+hh+i*rh, c4, ty0+hh+i*rh, 0.8, rule);
-    [c0, c1, c2, c3, c4].forEach(x => line(x, ty0, x, tableBottom, 0.8, rule));
+    [c0, c1, c2, c3, c4, c5].forEach(x => line(x, ty0, x, tableBottom, 0.8, rule));
     line(c0, ty0, c4, ty0, 1, navy);
     // Summary rows
     const max = n * 100, pct = total / max * 100;
     const sy = tableBottom;
-    fillRect(c0, sy, c4-c0, 52, sumFill);
+    fillRect(c0, sy, c5-c0, 78, sumFill);
     T(c0+14, sy+21, "Total", "F2", 11.5, navy);
     TC((c2+c3)/2, sy+21, total + " / " + max, "F2", 11.5, ink);
     T(c0+14, sy+44, "Percentage", "F2", 11.5, navy);
     TC((c2+c3)/2, sy+44, pct.toFixed(2) + "%", "F2", 11.5, ink);
-    line(c0, sy+26, c4, sy+26, 0.8, rule);
-    strokeRect(c0, sy, c4-c0, 52, 0.9, rule);
-    line(c2, sy, c2, sy+52, 0.8, rule);
-    line(c3, sy, c3, sy+52, 0.8, rule);
+    T(c0+14, sy+67, "Overall Grade", "F2", 11.5, navy);
+    TC((c3+c4)/2, sy+67, gradeFor(pct), "F2", 13, navy);
+    line(c0, sy+26, c5, sy+26, 0.8, rule);
+    line(c0, sy+52, c5, sy+52, 0.8, rule);
+    strokeRect(c0, sy, c5-c0, 78, 0.9, rule);
+    line(c2, sy, c2, sy+78, 0.8, rule);
+    line(c3, sy, c3, sy+78, 0.8, rule);
+    line(c4, sy, c4, sy+78, 0.8, rule);
     // Division
     const div = !allPass ? "Fail" : pct >= 60 ? "First Division" : pct >= 45 ? "Second Division" : "Third Division";
-    const dy = sy + 52 + 20;
+    const dy = sy + 78 + 20;
     strokeRect(CX-105, dy, 210, 36, 1.1, gold);
     TC(CX, dy+23, div.toUpperCase(), "F2", 14, div === "Fail" ? red : green);
+    TC(CX, dy+56, "Grade scale: A+ 90%+  |  A 80%+  |  B+ 70%+  |  B 60%+  |  C 50%+  |  D 40%+  |  E 33%+  |  F below 33%", "F1", 8.5, muted);
     // Signatures
     const sigY = 716;
     line(70, sigY, 210, sigY, 0.9, ink);
